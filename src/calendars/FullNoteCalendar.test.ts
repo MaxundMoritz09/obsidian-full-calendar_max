@@ -7,6 +7,7 @@ import { FileBuilder } from "../../test_helpers/FileBuilder";
 import { OFCEvent } from "src/types";
 import FullNoteCalendar from "./FullNoteCalendar";
 import { parseEvent } from "../types/schema";
+import { writeEventToFrontmatter } from "./frontmatter";
 
 async function assertFailed(func: () => Promise<any>, message: RegExp) {
     try {
@@ -42,6 +43,7 @@ const makeApp = (app: MockApp): ObsidianInterface => ({
     rename: jest.fn(),
     delete: jest.fn(),
     process: jest.fn(),
+    processFrontMatter: jest.fn(),
 });
 
 const dirName = "events";
@@ -178,22 +180,24 @@ describe("Note Calendar Tests", () => {
         const { lineNumber } = await calendar.createEvent(parseEvent(event));
         expect(lineNumber).toBeUndefined();
         expect(obsidian.create).toHaveBeenCalledTimes(1);
-        const returns = (obsidian.create as jest.Mock).mock.calls[0];
-        expect(returns).toMatchInlineSnapshot(`
-            [
-              "events/2022-01-01 Test Event.md",
-              "---
-            title: Test Event
-            allDay: false
-            startTime: 11:00
-            endTime: 12:30
-            type: single
-            date: 2022-01-01
-            endDate: null
-            ---
-            ",
-            ]
-        `);
+        expect((obsidian.create as jest.Mock).mock.calls[0]).toEqual([
+            "events/2022-01-01 Test Event.md",
+            "",
+        ]);
+        expect(obsidian.processFrontMatter).toHaveBeenCalledTimes(1);
+        const [, writeFm] = (obsidian.processFrontMatter as jest.Mock).mock
+            .calls[0];
+        const fm: Record<string, unknown> = {};
+        writeFm(fm);
+        expect(fm).toEqual({
+            title: "Test Event",
+            allDay: false,
+            startTime: "11:00",
+            endTime: "12:30",
+            type: "single",
+            date: "2022-01-01",
+            endDate: null,
+        });
     });
 
     it("cannot overwrite event", async () => {
@@ -242,12 +246,6 @@ describe("Note Calendar Tests", () => {
         );
         const calendar = new FullNoteCalendar(obsidian, color, dirName);
 
-        const firstFile = obsidian.getAbstractFileByPath(
-            join("events", filename)
-        ) as TFile;
-
-        const contents = await obsidian.read(firstFile);
-
         const mockFn = jest.fn();
         await calendar.modifyEvent(
             { path: join("events", filename), lineNumber: undefined },
@@ -260,23 +258,43 @@ describe("Note Calendar Tests", () => {
         expect(newLoc.file.path).toBe(join("events", filename));
         expect(newLoc.lineNumber).toBeUndefined();
 
-        expect(obsidian.rewrite).toHaveReturnedTimes(1);
-        const [file, rewriteCallback] = (obsidian.rewrite as jest.Mock).mock
+        expect(obsidian.processFrontMatter).toHaveBeenCalledTimes(1);
+        const [file, writeFm] = (obsidian.processFrontMatter as jest.Mock).mock
             .calls[0];
         expect(file.path).toBe(join("events", filename));
 
-        expect(rewriteCallback(contents)).toMatchInlineSnapshot(`
-            "---
-            title: Test Event
-            allDay: false
-            startTime: 11:00
-            endTime: 13:30
-            type: single
-            date: 2022-01-01
-            endDate: null
-            ---
-            "
-        `);
+        // Existing properties that are not part of the event are kept.
+        const fm: Record<string, unknown> = { ...event, tags: ["work"] };
+        writeFm(fm);
+        expect(fm).toEqual({ ...event, endTime: "13:30", tags: ["work"] });
+    });
+
+    it("removes stale time fields when an event becomes all-day", async () => {
+        const fm: Record<string, unknown> = {
+            title: "Test Event",
+            allDay: false,
+            startTime: "11:00",
+            endTime: "12:30",
+            type: "single",
+            date: "2022-01-01",
+            projekt: "[[Projekt X]]",
+        };
+        writeEventToFrontmatter(
+            fm,
+            parseEvent({
+                title: "Test Event",
+                allDay: true,
+                date: "2022-01-01",
+            })
+        );
+        expect(fm).toEqual({
+            title: "Test Event",
+            allDay: true,
+            type: "single",
+            date: "2022-01-01",
+            endDate: null,
+            projekt: "[[Projekt X]]",
+        });
     });
     // it("modify an existing event with a new date", async () => {
     // 	const event: OFCEvent = {

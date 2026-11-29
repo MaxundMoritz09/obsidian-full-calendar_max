@@ -87,6 +87,15 @@ export interface ObsidianInterface {
     ): Promise<T>;
 
     /**
+     * Atomically read, modify and save the frontmatter of a note. Obsidian
+     * handles parsing and serializing the YAML.
+     */
+    processFrontMatter(
+        file: TFile,
+        fn: (frontmatter: Record<string, unknown>) => void
+    ): Promise<void>;
+
+    /**
      * Rename a file.
      * @param file file to rename.
      * @param newPath new path for this file.
@@ -124,6 +133,13 @@ export class ObsidianIO implements ObsidianInterface {
 
     rename(file: TFile, newPath: string): Promise<void> {
         return this.fileManager.renameFile(file, newPath);
+    }
+
+    processFrontMatter(
+        file: TFile,
+        fn: (frontmatter: Record<string, unknown>) => void
+    ): Promise<void> {
+        return this.fileManager.processFrontMatter(file, fn);
     }
 
     async rewrite<T>(
