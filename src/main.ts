@@ -1,4 +1,4 @@
-import { MarkdownView, Notice, Plugin, TFile } from "obsidian";
+import { Notice, Plugin, TFile } from "obsidian";
 import {
     CalendarView,
     FULL_CALENDAR_SIDEBAR_VIEW_TYPE,
@@ -62,20 +62,26 @@ export default class FullCalendarPlugin extends Plugin {
     processFrontmatter = toEventInput;
 
     async activateView() {
-        const leaves = this.app.workspace
-            .getLeavesOfType(FULL_CALENDAR_VIEW_TYPE)
-            .filter((l) => (l.view as CalendarView).inSidebar === false);
-        if (leaves.length === 0) {
-            const leaf = this.app.workspace.getLeaf("tab");
+        const { workspace } = this.app;
+        // Main and sidebar views use separate view types, so filtering by type
+        // is enough. Do not inspect `leaf.view` here: since Obsidian 1.7 leaves
+        // can be deferred and their view is not a CalendarView until loaded.
+        const existing = workspace.getLeavesOfType(FULL_CALENDAR_VIEW_TYPE);
+        if (existing.length === 0) {
+            const leaf = workspace.getLeaf("tab");
             await leaf.setViewState({
                 type: FULL_CALENDAR_VIEW_TYPE,
                 active: true,
             });
-        } else {
-            await Promise.all(
-                leaves.map((l) => (l.view as CalendarView).onOpen())
-            );
+            workspace.revealLeaf(leaf);
+            return;
         }
+        for (const leaf of existing) {
+            if (leaf.view instanceof CalendarView) {
+                await leaf.view.onOpen();
+            }
+        }
+        workspace.revealLeaf(existing[0]);
     }
     async onload() {
         await this.loadSettings();
@@ -105,9 +111,6 @@ export default class FullCalendarPlugin extends Plugin {
                 }
             })
         );
-
-        // @ts-ignore
-        window.cache = this.cache;
 
         this.registerView(
             FULL_CALENDAR_VIEW_TYPE,
@@ -169,29 +172,37 @@ export default class FullCalendarPlugin extends Plugin {
         this.addCommand({
             id: "full-calendar-open-sidebar",
             name: "Open in sidebar",
-            callback: () => {
-                if (
-                    this.app.workspace.getLeavesOfType(
-                        FULL_CALENDAR_SIDEBAR_VIEW_TYPE
-                    ).length
-                ) {
+            callback: async () => {
+                const { workspace } = this.app;
+                const existing = workspace.getLeavesOfType(
+                    FULL_CALENDAR_SIDEBAR_VIEW_TYPE
+                );
+                if (existing.length) {
+                    workspace.revealLeaf(existing[0]);
                     return;
                 }
-                this.app.workspace.getRightLeaf(false).setViewState({
+                const leaf = workspace.getRightLeaf(false);
+                if (!leaf) {
+                    new Notice("Could not open the right sidebar.");
+                    return;
+                }
+                await leaf.setViewState({
                     type: FULL_CALENDAR_SIDEBAR_VIEW_TYPE,
                 });
+                workspace.revealLeaf(leaf);
             },
         });
 
-        (this.app.workspace as any).registerHoverLinkSource(PLUGIN_SLUG, {
+        this.registerHoverLinkSource(PLUGIN_SLUG, {
             display: "Full Calendar",
             defaultMod: true,
         });
     }
 
     onunload() {
-        this.app.workspace.detachLeavesOfType(FULL_CALENDAR_VIEW_TYPE);
-        this.app.workspace.detachLeavesOfType(FULL_CALENDAR_SIDEBAR_VIEW_TYPE);
+        // Leaves are intentionally not detached here. Obsidian restores open
+        // views on its own, and detaching them on unload would reset the
+        // user's layout every time the plugin is updated or reloaded.
     }
 
     async loadSettings() {

@@ -17,7 +17,14 @@ const basenameFromEvent = (event: OFCEvent): string => {
     }
 };
 
-const filenameForEvent = (event: OFCEvent) => `${basenameFromEvent(event)}.md`;
+// Characters that are not allowed in file names by Obsidian or by one of the
+// operating systems it runs on (Windows, macOS, Linux, iOS, Android).
+const ILLEGAL_FILENAME_CHARS = /[\\/:*?"<>|]/g;
+
+const filenameForEvent = (event: OFCEvent) =>
+    `${basenameFromEvent(event)
+        .replace(ILLEGAL_FILENAME_CHARS, "-")
+        .trim()}.md`;
 
 const FRONTMATTER_SEPARATOR = "---";
 
@@ -239,7 +246,8 @@ export default class FullNoteCalendar extends EditableCalendar {
             );
         }
 
-        const updatedPath = `${file.parent.path}/${filenameForEvent(event)}`;
+        const parentPath = file.parent?.path ?? this.directory;
+        const updatedPath = `${parentPath}/${filenameForEvent(event)}`;
         return { file: { path: updatedPath }, lineNumber: undefined };
     }
 

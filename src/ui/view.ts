@@ -55,6 +55,7 @@ export class CalendarView extends ItemView {
     inSidebar: boolean;
     fullCalendarView: Calendar | null = null;
     callback: UpdateViewCallback | null = null;
+    private revalidateListenerRegistered = false;
 
     constructor(
         leaf: WorkspaceLeaf,
@@ -103,7 +104,7 @@ export class CalendarView extends ItemView {
             await this.plugin.cache.populate();
         }
 
-        const container = this.containerEl.children[1];
+        const container = this.contentEl;
         container.empty();
         let calendarEl = container.createEl("div");
 
@@ -295,12 +296,14 @@ export class CalendarView extends ItemView {
                 return true;
             },
         });
-        // @ts-ignore
-        window.fc = this.fullCalendarView;
-
-        this.registerDomEvent(this.containerEl, "mouseenter", () => {
-            this.plugin.cache.revalidateRemoteCalendars();
-        });
+        // onOpen() runs again whenever the view is refreshed, so only
+        // register this listener once per view instance.
+        if (!this.revalidateListenerRegistered) {
+            this.registerDomEvent(this.containerEl, "mouseenter", () => {
+                this.plugin.cache.revalidateRemoteCalendars();
+            });
+            this.revalidateListenerRegistered = true;
+        }
 
         if (this.callback) {
             this.plugin.cache.off("update", this.callback);

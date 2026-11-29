@@ -88,6 +88,16 @@ export class MockApp implements App {
     metadataCache: MetadataCache;
     vault: MockVault;
 
+    // Stubs for App members added in newer Obsidian versions.
+    renderContext = {} as App["renderContext"];
+    isDarkMode(): boolean {
+        return false;
+    }
+    loadLocalStorage(key: string): any {
+        return null;
+    }
+    saveLocalStorage(key: string, data: unknown): void {}
+
     constructor(vault: MockVault, cache: MockCache) {
         this.vault = vault;
         this.metadataCache = cache;

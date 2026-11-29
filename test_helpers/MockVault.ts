@@ -104,16 +104,39 @@ export class MockVault implements Vault {
         this.contents.set(path, data);
         return file;
     }
-    async createFolder(path: string): Promise<void> {
+    async createFolder(path: string): Promise<TFolder> {
         let folder = new TFolder();
         folder.name = basename(path);
         this.setParent(path, folder);
+        return folder;
+    }
+    getFileByPath(path: string): TFile | null {
+        const f = this.getAbstractFileByPath(path);
+        return f instanceof TFile ? f : null;
+    }
+    getFolderByPath(path: string): TFolder | null {
+        const f = this.getAbstractFileByPath(path);
+        return f instanceof TFolder ? f : null;
+    }
+    getAllFolders(includeRoot?: boolean): TFolder[] {
+        const folders = this.getAllLoadedFiles().filter(
+            (f): f is TFolder => f instanceof TFolder
+        );
+        return includeRoot ? folders : folders.filter((f) => f !== this.root);
+    }
+    async appendBinary(): Promise<void> {
+        throw new Error("appendBinary is not implemented in MockVault.");
+    }
+    async process(file: TFile, fn: (data: string) => string): Promise<string> {
+        const data = fn(await this.read(file));
+        this.contents.set(file.path, data);
+        return data;
     }
     async delete(
         file: TAbstractFile,
         force?: boolean | undefined
     ): Promise<void> {
-        file.parent.children.remove(file);
+        file.parent?.children.remove(file);
     }
     trash(file: TAbstractFile, system: boolean): Promise<void> {
         return this.delete(file);
@@ -181,9 +204,12 @@ export class MockVault implements Vault {
         this.contents.set(file.path, data);
     }
 
-    async copy(file: TFile, newPath: string): Promise<TFile> {
+    async copy<T extends TAbstractFile>(file: T, newPath: string): Promise<T> {
+        if (!(file instanceof TFile)) {
+            throw new Error("MockVault can only copy files.");
+        }
         const data = await this.read(file);
-        return await this.create(newPath, data);
+        return (await this.create(newPath, data)) as unknown as T;
     }
 
     // TODO: Implement callbacks.
