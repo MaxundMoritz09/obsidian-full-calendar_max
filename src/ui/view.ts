@@ -68,7 +68,7 @@ export class CalendarView extends ItemView {
     }
 
     getIcon(): string {
-        return "calendar-glyph";
+        return "calendar-days";
     }
 
     getViewType() {

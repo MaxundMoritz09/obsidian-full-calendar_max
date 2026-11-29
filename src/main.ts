@@ -73,7 +73,7 @@ export default class FullCalendarPlugin extends Plugin {
                 type: FULL_CALENDAR_VIEW_TYPE,
                 active: true,
             });
-            workspace.revealLeaf(leaf);
+            await workspace.revealLeaf(leaf);
             return;
         }
         for (const leaf of existing) {
@@ -81,7 +81,7 @@ export default class FullCalendarPlugin extends Plugin {
                 await leaf.view.onOpen();
             }
         }
-        workspace.revealLeaf(existing[0]);
+        await workspace.revealLeaf(existing[0]);
     }
     async onload() {
         await this.loadSettings();
@@ -123,7 +123,7 @@ export default class FullCalendarPlugin extends Plugin {
         );
 
         this.addRibbonIcon(
-            "calendar-glyph",
+            "calendar-days",
             "Open Full Calendar",
             async (_: MouseEvent) => {
                 await this.activateView();
@@ -178,7 +178,7 @@ export default class FullCalendarPlugin extends Plugin {
                     FULL_CALENDAR_SIDEBAR_VIEW_TYPE
                 );
                 if (existing.length) {
-                    workspace.revealLeaf(existing[0]);
+                    await workspace.revealLeaf(existing[0]);
                     return;
                 }
                 const leaf = workspace.getRightLeaf(false);
@@ -189,7 +189,7 @@ export default class FullCalendarPlugin extends Plugin {
                 await leaf.setViewState({
                     type: FULL_CALENDAR_SIDEBAR_VIEW_TYPE,
                 });
-                workspace.revealLeaf(leaf);
+                await workspace.revealLeaf(leaf);
             },
         });
 
