@@ -1,12 +1,15 @@
 import * as React from "react";
-import * as ReactDOM from "react-dom";
+import { createRoot, Root } from "react-dom/client";
 import { App, Modal } from "obsidian";
 
 type RenderCallback = (
     close: () => void
 ) => Promise<ReturnType<typeof React.createElement>>;
-export default class ReactModal<Props, Component> extends Modal {
+
+export default class ReactModal extends Modal {
     onOpenCallback: RenderCallback;
+    private root: Root | null = null;
+    private isOpen = false;
 
     constructor(app: App, onOpenCallback: RenderCallback) {
         super(app);
@@ -14,15 +17,20 @@ export default class ReactModal<Props, Component> extends Modal {
     }
 
     async onOpen() {
-        const { contentEl } = this;
-        ReactDOM.render(
-            await this.onOpenCallback(() => this.close()),
-            contentEl
-        );
+        this.isOpen = true;
+        const element = await this.onOpenCallback(() => this.close());
+        // The modal may have been closed while the content was loading.
+        if (!this.isOpen) {
+            return;
+        }
+        this.root = createRoot(this.contentEl);
+        this.root.render(element);
     }
 
     onClose() {
-        const { contentEl } = this;
-        ReactDOM.unmountComponentAtNode(contentEl);
+        this.isOpen = false;
+        this.root?.unmount();
+        this.root = null;
+        this.contentEl.empty();
     }
 }

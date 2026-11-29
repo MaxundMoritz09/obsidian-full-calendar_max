@@ -11,8 +11,8 @@ import {
 import { makeDefaultPartialCalendarSource, CalendarInfo } from "../types";
 import { CalendarSettings } from "./components/CalendarSetting";
 import { AddCalendarSource } from "./components/AddCalendarSource";
-import * as ReactDOM from "react-dom";
-import { createElement } from "react";
+import { createRoot, Root } from "react-dom/client";
+import { createElement, createRef } from "react";
 import { DailyNotes } from "../calendars/dailyNotes";
 import ReactModal from "./ReactModal";
 import { importCalendars } from "src/calendars/parsing/caldav/import";
@@ -165,6 +165,7 @@ export function addCalendarButton(
 
 export class FullCalendarSettingTab extends PluginSettingTab {
     plugin: FullCalendarPlugin;
+    private sourcesRoot: Root | null = null;
 
     constructor(app: App, plugin: FullCalendarPlugin) {
         super(app, plugin);
@@ -173,6 +174,7 @@ export class FullCalendarSettingTab extends PluginSettingTab {
 
     async display(): Promise<void> {
         const { containerEl } = this;
+        this.unmountSources();
         containerEl.empty();
 
         containerEl.createEl("h2", { text: "Calendar Preferences" });
@@ -252,25 +254,37 @@ export class FullCalendarSettingTab extends PluginSettingTab {
             this.plugin,
             containerEl,
             async (source: CalendarInfo) => {
-                sourceList.addSource(source);
+                sourceList.current?.addSource(source);
             },
             () =>
-                sourceList.state.sources
+                (sourceList.current?.state.sources ?? [])
                     .map((s) => s.type === "local" && s.directory)
                     .filter((s): s is string => !!s)
         );
 
         const sourcesDiv = containerEl.createDiv();
         sourcesDiv.style.display = "block";
-        let sourceList = ReactDOM.render(
+        const sourceList = createRef<CalendarSettings>();
+        this.sourcesRoot = createRoot(sourcesDiv);
+        this.sourcesRoot.render(
             createElement(CalendarSettings, {
+                ref: sourceList,
                 sources: this.plugin.settings.calendarSources,
                 submit: async (settings: CalendarInfo[]) => {
                     this.plugin.settings.calendarSources = settings;
                     await this.plugin.saveSettings();
                 },
-            }),
-            sourcesDiv
+            })
         );
+    }
+
+    hide(): void {
+        this.unmountSources();
+        super.hide();
+    }
+
+    private unmountSources() {
+        this.sourcesRoot?.unmount();
+        this.sourcesRoot = null;
     }
 }
