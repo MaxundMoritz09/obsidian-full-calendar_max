@@ -1,4 +1,6 @@
-import { Notice, Plugin, TFile } from "obsidian";
+import { normalizePath, Notice, Plugin, TFile } from "obsidian";
+
+const ORIGINAL_PLUGIN_ID = "obsidian-full-calendar";
 import {
     CalendarView,
     FULL_CALENDAR_SIDEBAR_VIEW_TYPE,
@@ -126,7 +128,7 @@ export default class FullCalendarPlugin extends Plugin {
 
         this.addRibbonIcon(
             "calendar-days",
-            "Open Full Calendar",
+            "Open Full Calendar Max",
             async (_: MouseEvent) => {
                 await this.activateView();
             }
@@ -151,7 +153,7 @@ export default class FullCalendarPlugin extends Plugin {
                 this.app.workspace.detachLeavesOfType(
                     FULL_CALENDAR_SIDEBAR_VIEW_TYPE
                 );
-                new Notice("Full Calendar has been reset.");
+                new Notice("Full Calendar Max has been reset.");
             },
         });
 
@@ -196,7 +198,7 @@ export default class FullCalendarPlugin extends Plugin {
         });
 
         this.registerHoverLinkSource(PLUGIN_SLUG, {
-            display: "Full Calendar",
+            display: "Full Calendar Max",
             defaultMod: true,
         });
     }
@@ -208,11 +210,37 @@ export default class FullCalendarPlugin extends Plugin {
     }
 
     async loadSettings() {
-        this.settings = Object.assign(
-            {},
-            DEFAULT_SETTINGS,
-            await this.loadData()
+        let data = await this.loadData();
+        if (data === null) {
+            data = await this.importSettingsFromOriginalPlugin();
+        }
+        this.settings = Object.assign({}, DEFAULT_SETTINGS, data);
+    }
+
+    /**
+     * On first start (no own settings yet), copy the settings of the original
+     * Full Calendar plugin if it is or was installed in this vault, so both
+     * plugins can be used side by side without setting everything up again.
+     */
+    private async importSettingsFromOriginalPlugin(): Promise<unknown> {
+        const path = normalizePath(
+            `${this.app.vault.configDir}/plugins/${ORIGINAL_PLUGIN_ID}/data.json`
         );
+        try {
+            const adapter = this.app.vault.adapter;
+            if (!(await adapter.exists(path))) {
+                return null;
+            }
+            const data = JSON.parse(await adapter.read(path));
+            await this.saveData(data);
+            new Notice(
+                "Full Calendar Max: settings were imported from the Full Calendar plugin."
+            );
+            return data;
+        } catch (e) {
+            console.warn("Could not import Full Calendar settings.", e);
+            return null;
+        }
     }
 
     async saveSettings() {

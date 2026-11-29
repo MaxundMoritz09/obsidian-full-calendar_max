@@ -1,11 +1,10 @@
 {
-	"id": "obsidian-full-calendar",
-	"name": "Full Calendar",
+	"id": "full-calendar-max",
+	"name": "Full Calendar Max",
 	"version": "0.10.7",
 	"minAppVersion": "1.7.2",
-	"description": "Obsidian integration with Full Calendar (fullcalendar.io)",
-	"author": "Davis Haupt",
-	"authorUrl": "https://davi.sh",
-	"isDesktopOnly": false,
-	"fundingUrl": "https://ko-fi.com/davish"
+	"description": "Personal fork of Full Calendar: calendar view for notes, daily notes, ICS and CalDAV (fullcalendar.io).",
+	"author": "MaxundMoritz09 (based on Full Calendar by Davis Haupt)",
+	"authorUrl": "https://github.com/MaxundMoritz09/obsidian-full-calendar_max",
+	"isDesktopOnly": false
 }

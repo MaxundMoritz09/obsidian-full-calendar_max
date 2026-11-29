@@ -74,7 +74,10 @@ function readSettings(app: App): RawSettings {
                 ?.options ?? {}
         );
     } catch (e) {
-        console.warn("Full Calendar: could not read daily note settings.", e);
+        console.warn(
+            "Full Calendar Max: could not read daily note settings.",
+            e
+        );
         return {};
     }
 }
