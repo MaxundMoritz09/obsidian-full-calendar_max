@@ -4,7 +4,7 @@ import { EventPathLocation } from "../core/EventStore";
 import { ObsidianInterface } from "../ObsidianAdapter";
 import { OFCEvent, EventLocation, validateEvent } from "../types";
 import { EditableCalendar, EditableEventResponse } from "./EditableCalendar";
-import { writeEventToFrontmatter } from "./frontmatter";
+import { addTagToFrontmatter, writeEventToFrontmatter } from "./frontmatter";
 import { formatIsoDate } from "../types/event_notes";
 
 const ISO_DATE_FORMAT = "YYYY-MM-DD";
@@ -33,21 +33,30 @@ export const filenameForEvent = (
         .replace(ILLEGAL_FILENAME_CHARS, "-")
         .trim()}.md`;
 
+export interface FullNoteOptions {
+    /** Date at the start of file names (tokens DD, MM, YYYY). */
+    filenameDateFormat: string;
+    /** Tag added to every event note; empty for none. */
+    eventTag?: string;
+}
+
 export default class FullNoteCalendar extends EditableCalendar {
     app: ObsidianInterface;
     private _directory: string;
-    private getDateFormat: () => string;
+    private getOptions: () => FullNoteOptions;
 
     constructor(
         app: ObsidianInterface,
         color: string,
         directory: string,
-        getDateFormat: () => string = () => ISO_DATE_FORMAT
+        getOptions: () => FullNoteOptions = () => ({
+            filenameDateFormat: ISO_DATE_FORMAT,
+        })
     ) {
         super(color);
         this.app = app;
         this._directory = directory;
-        this.getDateFormat = getDateFormat;
+        this.getOptions = getOptions;
     }
     get directory(): string {
         return this._directory;
@@ -115,15 +124,16 @@ export default class FullNoteCalendar extends EditableCalendar {
     async createEvent(event: OFCEvent): Promise<EventLocation> {
         const path = `${this.directory}/${filenameForEvent(
             event,
-            this.getDateFormat()
+            this.getOptions().filenameDateFormat
         )}`;
         if (this.app.getAbstractFileByPath(path)) {
             throw new Error(`Event at ${path} already exists.`);
         }
         const file = await this.app.create(path, "");
-        await this.app.processFrontMatter(file, (fm) =>
-            writeEventToFrontmatter(fm, event)
-        );
+        await this.app.processFrontMatter(file, (fm) => {
+            writeEventToFrontmatter(fm, event);
+            addTagToFrontmatter(fm, this.getOptions().eventTag);
+        });
         return { file, lineNumber: undefined };
     }
 
@@ -145,7 +155,7 @@ export default class FullNoteCalendar extends EditableCalendar {
         const parentPath = file.parent?.path ?? this.directory;
         const updatedPath = `${parentPath}/${filenameForEvent(
             event,
-            this.getDateFormat()
+            this.getOptions().filenameDateFormat
         )}`;
         return { file: { path: updatedPath }, lineNumber: undefined };
     }
@@ -169,9 +179,10 @@ export default class FullNoteCalendar extends EditableCalendar {
         if (file.path !== newLocation.file.path) {
             await this.app.rename(file, newLocation.file.path);
         }
-        await this.app.processFrontMatter(file, (fm) =>
-            writeEventToFrontmatter(fm, event)
-        );
+        await this.app.processFrontMatter(file, (fm) => {
+            writeEventToFrontmatter(fm, event);
+            addTagToFrontmatter(fm, this.getOptions().eventTag);
+        });
 
         return;
     }

@@ -34,7 +34,7 @@ export default class FullCalendarPlugin extends Plugin {
                       new ObsidianIO(this.app),
                       info.color,
                       info.directory,
-                      () => this.settings.eventNotes.filenameDateFormat
+                      () => this.settings.eventNotes
                   )
                 : null,
         project: (info) =>

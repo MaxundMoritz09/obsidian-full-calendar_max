@@ -50,6 +50,8 @@ export interface EventNoteSettings {
     defaultDurationMinutes: number;
     /** Date at the start of note file names, with tokens DD, MM and YYYY. */
     filenameDateFormat: string;
+    /** Tag added to every event note (without #). Empty: no tag. */
+    eventTag: string;
     /** Additional properties of an event note, in form order. */
     fields: FieldDefinition[];
 }
@@ -62,12 +64,13 @@ export const CORE_KEYS = {
     end: "ende",
 } as const;
 
-export const RESERVED_KEYS: string[] = Object.values(CORE_KEYS);
+export const RESERVED_KEYS: string[] = [...Object.values(CORE_KEYS), "tags"];
 
 export const DEFAULT_EVENT_NOTE_SETTINGS: EventNoteSettings = {
     folderName: "Termine",
     defaultDurationMinutes: 60,
     filenameDateFormat: "DD-MM-YYYY",
+    eventTag: "Termin",
     fields: [
         {
             key: "terminart",
@@ -148,6 +151,10 @@ export function normalizeEventNoteSettings(
         filenameDateFormat: isValidDateFormat(stored?.filenameDateFormat)
             ? stored!.filenameDateFormat!
             : defaults.filenameDateFormat,
+        eventTag:
+            typeof stored?.eventTag === "string"
+                ? stored.eventTag.trim().replace(/^#/, "")
+                : defaults.eventTag,
         fields,
     };
 }

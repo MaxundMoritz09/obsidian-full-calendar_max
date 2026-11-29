@@ -359,6 +359,7 @@ describe("ProjectCalendar", () => {
             start: "2026-12-10T09:00",
             ende: "2026-12-10T10:00",
             terminart: "Abnahme",
+            tags: ["Termin"],
         });
     });
 

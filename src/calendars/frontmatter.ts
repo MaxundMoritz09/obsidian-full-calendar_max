@@ -47,3 +47,29 @@ export function writeEventToFrontmatter(
         }
     }
 }
+
+/**
+ * Add a tag to the `tags` property of a note. Existing tags are kept, a tag
+ * that is already there (with or without #, any case) is not added twice.
+ * An empty tag does nothing.
+ */
+export function addTagToFrontmatter(
+    frontmatter: Record<string, unknown>,
+    tag: string | undefined
+): void {
+    const clean = (tag || "").trim().replace(/^#/, "");
+    if (!clean) {
+        return;
+    }
+    const raw = frontmatter.tags;
+    const tags: string[] = Array.isArray(raw)
+        ? raw.filter((t): t is string => typeof t === "string")
+        : typeof raw === "string" && raw.trim()
+        ? raw.split(/[,\s]+/).filter((t) => t)
+        : [];
+    const normalized = (t: string) => t.replace(/^#/, "").toLowerCase();
+    if (!tags.some((t) => normalized(t) === clean.toLowerCase())) {
+        tags.push(clean);
+    }
+    frontmatter.tags = tags;
+}

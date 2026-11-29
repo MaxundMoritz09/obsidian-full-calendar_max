@@ -115,6 +115,29 @@ export function renderEventNoteSettings(
         });
 
     new Setting(containerEl)
+        .setName("Tag für Termine")
+        .setDesc(
+            "Wird jeder neuen oder bearbeiteten Terminnotiz in die Eigenschaft tags geschrieben (ohne #). Leer lassen, um keinen Tag zu setzen."
+        )
+        .addText((text) => {
+            text.setPlaceholder("Termin");
+            text.setValue(settings.eventTag);
+            text.inputEl.addEventListener("change", async () => {
+                const value = text.getValue().trim().replace(/^#/, "");
+                if (/[\s,]/.test(value)) {
+                    new Notice(
+                        "Ein Tag darf keine Leerzeichen oder Kommas enthalten."
+                    );
+                    text.setValue(settings.eventTag);
+                    return;
+                }
+                settings.eventTag = value;
+                text.setValue(value);
+                await save();
+            });
+        });
+
+    new Setting(containerEl)
         .setName("Standarddauer")
         .setDesc("Dauer neuer Termine in Minuten.")
         .addText((text) => {

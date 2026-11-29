@@ -20,6 +20,7 @@ import {
 } from "../types/event_notes";
 import { EditableCalendar, EditableEventResponse } from "./EditableCalendar";
 import { filenameForEvent } from "./FullNoteCalendar";
+import { addTagToFrontmatter } from "./frontmatter";
 
 export type Project = {
     /** Project name = folder name = note basename. */
@@ -340,10 +341,11 @@ export default class ProjectCalendar extends EditableCalendar {
     }
 
     private async writeFrontmatter(file: TFile, event: OFCEvent) {
-        const { fields } = this.getSettings();
-        await this.app.processFrontMatter(file, (fm) =>
-            writeEventToProjectFrontmatter(fm, event, fields)
-        );
+        const { fields, eventTag } = this.getSettings();
+        await this.app.processFrontMatter(file, (fm) => {
+            writeEventToProjectFrontmatter(fm, event, fields);
+            addTagToFrontmatter(fm, eventTag);
+        });
     }
 
     async createEvent(event: OFCEvent): Promise<EventLocation> {
