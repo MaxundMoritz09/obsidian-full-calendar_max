@@ -1,7 +1,7 @@
 {
 	"id": "full-calendar-max",
 	"name": "Full Calendar Max",
-	"version": "0.10.8",
+	"version": "0.10.9",
 	"minAppVersion": "1.7.2",
 	"description": "Personal fork of Full Calendar: calendar view for notes, daily notes, ICS and CalDAV (fullcalendar.io).",
 	"author": "MaxundMoritz09 (based on Full Calendar by Davis Haupt)",

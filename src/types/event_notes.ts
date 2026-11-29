@@ -48,6 +48,8 @@ export interface EventNoteSettings {
     folderName: string;
     /** Default duration of a new event, in minutes. */
     defaultDurationMinutes: number;
+    /** Date at the start of note file names, with tokens DD, MM and YYYY. */
+    filenameDateFormat: string;
     /** Additional properties of an event note, in form order. */
     fields: FieldDefinition[];
 }
@@ -65,6 +67,7 @@ export const RESERVED_KEYS: string[] = Object.values(CORE_KEYS);
 export const DEFAULT_EVENT_NOTE_SETTINGS: EventNoteSettings = {
     folderName: "Termine",
     defaultDurationMinutes: 60,
+    filenameDateFormat: "DD-MM-YYYY",
     fields: [
         {
             key: "terminart",
@@ -137,6 +140,9 @@ export function normalizeEventNoteSettings(
             Number.isFinite(minutes) && minutes > 0
                 ? minutes
                 : defaults.defaultDurationMinutes,
+        filenameDateFormat: isValidDateFormat(stored?.filenameDateFormat)
+            ? stored!.filenameDateFormat!
+            : defaults.filenameDateFormat,
         fields,
     };
 }
@@ -173,4 +179,25 @@ export function validateNewKey(
         return `Ein Feld mit dem Namen „${key}“ gibt es schon.`;
     }
     return null;
+}
+
+const ILLEGAL_IN_FILENAME = /[\\/:*?"<>|]/;
+
+/** A file name date format needs DD, MM and YYYY and no illegal characters. */
+export function isValidDateFormat(format: unknown): format is string {
+    return (
+        typeof format === "string" &&
+        ["DD", "MM", "YYYY"].every((t) => format.includes(t)) &&
+        !ILLEGAL_IN_FILENAME.test(format)
+    );
+}
+
+/** Format an ISO date (YYYY-MM-DD) with the tokens DD, MM and YYYY. */
+export function formatIsoDate(isoDate: string, format: string): string {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+    if (!m || !isValidDateFormat(format)) {
+        return isoDate;
+    }
+    const [, year, month, day] = m;
+    return format.replace("YYYY", year).replace("MM", month).replace("DD", day);
 }

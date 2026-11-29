@@ -2,6 +2,8 @@ import {
     DEFAULT_EVENT_NOTE_SETTINGS,
     keyFromLabel,
     normalizeEventNoteSettings,
+    formatIsoDate,
+    isValidDateFormat,
     validateNewKey,
 } from "./event_notes";
 
@@ -75,5 +77,29 @@ describe("event note settings", () => {
         expect(validateNewKey("mit leerzeichen", fields)).toMatch(/nur/);
         expect(validateNewKey("start", fields)).toMatch(/reserviert/);
         expect(validateNewKey("plz", fields)).toMatch(/gibt es schon/);
+    });
+});
+
+describe("file name date format", () => {
+    it("formats ISO dates as day-month-year by default", () => {
+        expect(
+            formatIsoDate(
+                "2026-12-01",
+                DEFAULT_EVENT_NOTE_SETTINGS.filenameDateFormat
+            )
+        ).toBe("01-12-2026");
+        expect(formatIsoDate("2026-12-01", "DD.MM.YYYY")).toBe("01.12.2026");
+    });
+    it("rejects formats without all tokens or with illegal characters", () => {
+        expect(isValidDateFormat("DD-MM")).toBe(false);
+        expect(isValidDateFormat("DD/MM/YYYY")).toBe(false);
+        expect(isValidDateFormat("YYYY-MM-DD")).toBe(true);
+        expect(formatIsoDate("2026-12-01", "DD/MM/YYYY")).toBe("2026-12-01");
+    });
+    it("falls back to the default when the stored format is invalid", () => {
+        expect(
+            normalizeEventNoteSettings({ filenameDateFormat: "x" } as any)
+                .filenameDateFormat
+        ).toBe("DD-MM-YYYY");
     });
 });

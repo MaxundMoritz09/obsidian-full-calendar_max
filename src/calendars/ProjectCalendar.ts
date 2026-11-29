@@ -334,7 +334,8 @@ export default class ProjectCalendar extends EditableCalendar {
             );
         }
         return `${project.folderPath}/${this.folderName}/${filenameForEvent(
-            event
+            event,
+            this.getSettings().filenameDateFormat
         )}`;
     }
 

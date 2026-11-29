@@ -17,6 +17,7 @@ import {
     FieldType,
     keyFromLabel,
     validateNewKey,
+    isValidDateFormat,
 } from "../types/event_notes";
 
 /** Suggests vault folders while typing into a text field. */
@@ -87,6 +88,28 @@ export function renderEventNoteSettings(
                 }
                 settings.folderName = value;
                 // Other notes belong to the calendars now: reload everything.
+                await plugin.saveSettings();
+            });
+        });
+
+    new Setting(containerEl)
+        .setName("Datum im Dateinamen")
+        .setDesc(
+            "Format des Datums am Anfang neuer Terminnotizen, mit DD (Tag), MM (Monat) und YYYY (Jahr). Gilt für Projektordner- und Full-note-Kalender. Bestehende Notizen werden beim nächsten Bearbeiten umbenannt."
+        )
+        .addText((text) => {
+            text.setPlaceholder("DD-MM-YYYY");
+            text.setValue(settings.filenameDateFormat);
+            text.inputEl.addEventListener("change", async () => {
+                const value = text.getValue().trim();
+                if (!isValidDateFormat(value)) {
+                    new Notice(
+                        'Bitte ein Format mit DD, MM und YYYY angeben, ohne / : * ? " < > |'
+                    );
+                    text.setValue(settings.filenameDateFormat);
+                    return;
+                }
+                settings.filenameDateFormat = value;
                 await plugin.saveSettings();
             });
         });

@@ -5,12 +5,15 @@ import { ObsidianInterface } from "../ObsidianAdapter";
 import { OFCEvent, EventLocation, validateEvent } from "../types";
 import { EditableCalendar, EditableEventResponse } from "./EditableCalendar";
 import { writeEventToFrontmatter } from "./frontmatter";
+import { formatIsoDate } from "../types/event_notes";
 
-const basenameFromEvent = (event: OFCEvent): string => {
+const ISO_DATE_FORMAT = "YYYY-MM-DD";
+
+const basenameFromEvent = (event: OFCEvent, dateFormat: string): string => {
     switch (event.type) {
         case undefined:
         case "single":
-            return `${event.date} ${event.title}`;
+            return `${formatIsoDate(event.date, dateFormat)} ${event.title}`;
         case "recurring":
             return `(Every ${event.daysOfWeek.join(",")}) ${event.title}`;
         case "rrule":
@@ -22,19 +25,29 @@ const basenameFromEvent = (event: OFCEvent): string => {
 // operating systems it runs on (Windows, macOS, Linux, iOS, Android).
 const ILLEGAL_FILENAME_CHARS = /[\\/:*?"<>|]/g;
 
-export const filenameForEvent = (event: OFCEvent) =>
-    `${basenameFromEvent(event)
+export const filenameForEvent = (
+    event: OFCEvent,
+    dateFormat: string = ISO_DATE_FORMAT
+) =>
+    `${basenameFromEvent(event, dateFormat)
         .replace(ILLEGAL_FILENAME_CHARS, "-")
         .trim()}.md`;
 
 export default class FullNoteCalendar extends EditableCalendar {
     app: ObsidianInterface;
     private _directory: string;
+    private getDateFormat: () => string;
 
-    constructor(app: ObsidianInterface, color: string, directory: string) {
+    constructor(
+        app: ObsidianInterface,
+        color: string,
+        directory: string,
+        getDateFormat: () => string = () => ISO_DATE_FORMAT
+    ) {
         super(color);
         this.app = app;
         this._directory = directory;
+        this.getDateFormat = getDateFormat;
     }
     get directory(): string {
         return this._directory;
@@ -100,7 +113,10 @@ export default class FullNoteCalendar extends EditableCalendar {
     }
 
     async createEvent(event: OFCEvent): Promise<EventLocation> {
-        const path = `${this.directory}/${filenameForEvent(event)}`;
+        const path = `${this.directory}/${filenameForEvent(
+            event,
+            this.getDateFormat()
+        )}`;
         if (this.app.getAbstractFileByPath(path)) {
             throw new Error(`Event at ${path} already exists.`);
         }
@@ -127,7 +143,10 @@ export default class FullNoteCalendar extends EditableCalendar {
         }
 
         const parentPath = file.parent?.path ?? this.directory;
-        const updatedPath = `${parentPath}/${filenameForEvent(event)}`;
+        const updatedPath = `${parentPath}/${filenameForEvent(
+            event,
+            this.getDateFormat()
+        )}`;
         return { file: { path: updatedPath }, lineNumber: undefined };
     }
 

@@ -348,7 +348,7 @@ describe("ProjectCalendar", () => {
     it("creates an event note and its Termine folder", async () => {
         const { projekte, vault, obsidian } = setup();
         const loc = await projekte.createEvent(event());
-        const path = "Projekte/Projekt Y/Termine/2026-12-10 Abnahme Dach.md";
+        const path = "Projekte/Projekt Y/Termine/10-12-2026 Abnahme Dach.md";
         expect(loc.file.path).toBe(path);
         expect(obsidian.ensureFolder).toHaveBeenCalledWith(
             "Projekte/Projekt Y/Termine"
@@ -387,7 +387,7 @@ describe("ProjectCalendar", () => {
             updateCache
         );
         const newPath =
-            "Projekte/Projekt Y/Termine/2026-12-03 Baubesprechung.md";
+            "Projekte/Projekt Y/Termine/03-12-2026 Baubesprechung.md";
         expect(updateCache).toHaveBeenCalledWith({
             file: { path: newPath },
             lineNumber: undefined,
@@ -411,7 +411,7 @@ describe("ProjectCalendar", () => {
             { ...existing, meta: { projekt: "[[Befund A]]" } },
             updateCache
         );
-        const newPath = "Befunde/Befund A/Termine/2026-12-03 Baubesprechung.md";
+        const newPath = "Befunde/Befund A/Termine/03-12-2026 Baubesprechung.md";
         expect(updateCache.mock.calls[0][0].file.path).toBe(newPath);
         expect(vault.get(newPath)).not.toBeNull();
         expect(befunde.containsPath(newPath)).toBeTruthy();
@@ -445,7 +445,7 @@ describe("ProjectCalendar in the event cache", () => {
         expect(cache.getAllEvents()[0].events).toHaveLength(1);
 
         await cache.addEvent("project::Projekte", event());
-        const created = "Projekte/Projekt Y/Termine/2026-12-10 Abnahme Dach.md";
+        const created = "Projekte/Projekt Y/Termine/10-12-2026 Abnahme Dach.md";
         expect(vault.get(created)).not.toBeNull();
 
         const id = cache
@@ -457,7 +457,7 @@ describe("ProjectCalendar in the event cache", () => {
         await cache.moveEventToCalendar(id, "project::Befunde", moved);
         await cache.updateEventWithId(id, moved);
 
-        const target = "Befunde/Befund A/Termine/2026-12-10 Abnahme Dach.md";
+        const target = "Befunde/Befund A/Termine/10-12-2026 Abnahme Dach.md";
         expect(vault.get(created)).toBeNull();
         expect(vault.frontmatter.get(target)).toMatchObject({
             projekt: "[[Befund A]]",
