@@ -75,7 +75,11 @@ export function launchCreateModal(
         React.createElement(EditEvent, {
             initialEvent: partialEvent,
             calendars,
-            defaultCalendarIndex: 0,
+            // Prefer a project calendar for new events.
+            defaultCalendarIndex: Math.max(
+                0,
+                calendars.findIndex((c) => c.type === "project")
+            ),
             ...projectFormProps(plugin),
             submit: async (data, calendarIndex) => {
                 const calendarId = calendars[calendarIndex].id;

@@ -396,7 +396,9 @@ export const EditEvent = ({
                                 >
                                     {cal.type === "dailynote"
                                         ? "Daily Note"
-                                        : cal.name}
+                                        : cal.type === "project"
+                                        ? `${cal.name} (Projektordner)`
+                                        : `${cal.name} (Full note)`}
                                 </option>
                             ) : null
                         )}

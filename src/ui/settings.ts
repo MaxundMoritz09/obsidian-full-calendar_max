@@ -86,13 +86,16 @@ export function addCalendarButton(
         .map((f) => f.path);
 
     return new Setting(containerEl)
-        .setName("Calendars")
-        .setDesc("Add calendar")
+        .setName("Kalender")
+        .setDesc(
+            "Kalenderart wählen und mit + hinzufügen. Für Projekttermine " +
+                "„Projektordner“ verwenden."
+        )
         .addDropdown(
             (d) =>
                 (dropdown = d.addOptions({
-                    local: "Full note",
-                    project: "Projektordner",
+                    project: "Projektordner (Termine je Projekt)",
+                    local: "Full note (ein Ordner)",
                     dailynote: "Daily Note",
                     icloud: "iCloud",
                     caldav: "CalDAV",

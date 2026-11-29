@@ -143,3 +143,30 @@
 	padding-left: var(--size-4-6);
 	border-top: none;
 }
+
+/* Add-calendar dialog: keep labels readable next to wide dropdowns */
+.ofc-add-calendar .setting-item-info {
+	flex: 1 1 40%;
+	min-width: 40%;
+}
+
+.ofc-add-calendar .setting-item-control {
+	flex: 1 1 55%;
+	min-width: 0;
+}
+
+.ofc-add-calendar .setting-item-control select {
+	max-width: 100%;
+	width: 100%;
+}
+
+.ofc-add-calendar-type {
+	padding-bottom: 0.75em;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.ofc-add-calendar-title {
+	font-size: var(--font-ui-large);
+	font-weight: var(--font-semibold);
+	margin-bottom: 0.25em;
+}

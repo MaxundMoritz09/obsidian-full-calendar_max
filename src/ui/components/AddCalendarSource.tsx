@@ -19,8 +19,8 @@ function DirectorySelect<T extends Partial<CalendarInfo>>({
     source,
     changeListener,
     directories,
-    title = "Directory",
-    description = "Directory to store events",
+    title = "Ordner",
+    description = "Ordner, in dem die Termine gespeichert werden",
 }: DirectorySelectProps<T>) {
     const dirOptions = [...directories];
     dirOptions.sort();
@@ -42,7 +42,7 @@ function DirectorySelect<T extends Partial<CalendarInfo>>({
                     }))}
                 >
                     <option value="" disabled hidden>
-                        Choose a directory
+                        Ordner auswählen
                     </option>
                     {dirOptions.map((o, idx) => (
                         <option key={idx} value={o}>
@@ -67,9 +67,9 @@ function ColorPicker<T extends Partial<CalendarInfo>>({
     return (
         <div className="setting-item">
             <div className="setting-item-info">
-                <div className="setting-item-name">Color</div>
+                <div className="setting-item-name">Farbe</div>
                 <div className="setting-item-description">
-                    The color of events on the calendar
+                    Farbe der Termine im Kalender
                 </div>
             </div>
             <div className="setting-item-control">
@@ -218,6 +218,28 @@ function PasswordInput<T extends Partial<CalendarInfo>>({
     );
 }
 
+const TYPE_INFO: Record<string, { title: string; description: string }> = {
+    project: {
+        title: "Neuer Kalender: Projektordner",
+        description:
+            "Jedes Projekt ist ein Unterordner mit gleichnamiger Notiz " +
+            "(z. B. Projekte/Projekt X/Projekt X.md). Termine werden im " +
+            "Unterordner „Termine“ des gewählten Projekts gespeichert.",
+    },
+    local: {
+        title: "Neuer Kalender: Full note (ein Ordner)",
+        description:
+            "Alle Termine landen direkt in einem Ordner, ohne Projektbezug " +
+            "(z. B. Termine). Für Projekttermine stattdessen die Kalenderart " +
+            "„Projektordner“ wählen.",
+    },
+    dailynote: {
+        title: "Neuer Kalender: Daily Note",
+        description:
+            "Termine werden als Aufgaben in der Tagesnotiz gespeichert.",
+    },
+};
+
 interface AddCalendarProps {
     source: Partial<CalendarInfo>;
     directories: string[];
@@ -236,7 +258,7 @@ export const AddCalendarSource = ({
     const [setting, setSettingState] = useState(source);
     const [submitting, setSubmitingState] = useState(false);
     const [submitText, setSubmitText] = useState(
-        isCalDAV ? "Import Calendars" : "Add Calendar"
+        isCalDAV ? "Import Calendars" : "Kalender hinzufügen"
     );
 
     function makeChangeListener<T extends Partial<CalendarInfo>>(
@@ -249,13 +271,27 @@ export const AddCalendarSource = ({
         e.preventDefault();
         if (!submitting) {
             setSubmitingState(true);
-            setSubmitText(isCalDAV ? "Importing Calendars" : "Adding Calendar");
+            setSubmitText(
+                isCalDAV ? "Importing Calendars" : "Wird hinzugefügt …"
+            );
             await submit(setting as CalendarInfo);
         }
     };
 
+    const typeInfo = TYPE_INFO[source.type || ""];
+
     return (
-        <div className="vertical-tab-content">
+        <div className="vertical-tab-content ofc-add-calendar">
+            {typeInfo && (
+                <div className="ofc-add-calendar-type">
+                    <div className="ofc-add-calendar-title">
+                        {typeInfo.title}
+                    </div>
+                    <div className="setting-item-description">
+                        {typeInfo.description}
+                    </div>
+                </div>
+            )}
             <form onSubmit={handleSubmit}>
                 {!isCalDAV && (
                     // CalDAV can import multiple calendars. Instead of picking
@@ -273,14 +309,12 @@ export const AddCalendarSource = ({
                         changeListener={makeChangeListener}
                         directories={directories}
                         title={
-                            source.type === "project"
-                                ? "Überordner"
-                                : "Directory"
+                            source.type === "project" ? "Überordner" : "Ordner"
                         }
                         description={
                             source.type === "project"
                                 ? "Ordner, dessen Unterordner die Projekte sind (z. B. Projekte)"
-                                : "Directory to store events"
+                                : "Ordner, in dem die Termine gespeichert werden"
                         }
                     />
                 )}
