@@ -115,12 +115,14 @@ function Username<T extends Partial<CalendarInfo>>({ source }: BasicProps<T>) {
 interface CalendarSettingsProps {
     setting: Partial<CalendarInfo>;
     onColorChange: (s: string) => void;
+    onLabelChange: (s: string) => void;
     deleteCalendar: () => void;
 }
 
 export const CalendarSettingRow = ({
     setting,
     onColorChange,
+    onLabelChange,
     deleteCalendar,
 }: CalendarSettingsProps) => {
     const isCalDAV = setting.type === "caldav";
@@ -140,6 +142,16 @@ export const CalendarSettingRow = ({
             ) : (
                 <UrlSetting source={setting} />
             )}
+            <div className="setting-item-control">
+                <input
+                    type="text"
+                    placeholder="Name (optional)"
+                    aria-label="Anzeigename des Kalenders"
+                    value={setting.label || ""}
+                    onChange={(e) => onLabelChange(e.target.value)}
+                    style={{ width: "100%", marginLeft: 4, marginRight: 4 }}
+                />
+            </div>
             {isCalDAV && <NameSetting source={setting} />}
             {isCalDAV && <Username source={setting} />}
             <input
@@ -193,6 +205,19 @@ export class CalendarSettings extends React.Component<
                                 dirty: true,
                             }))
                         }
+                        onLabelChange={(label) =>
+                            this.setState((state) => ({
+                                sources: [
+                                    ...state.sources.slice(0, idx),
+                                    {
+                                        ...state.sources[idx],
+                                        label: label || undefined,
+                                    },
+                                    ...state.sources.slice(idx + 1),
+                                ],
+                                dirty: true,
+                            }))
+                        }
                         deleteCalendar={() =>
                             this.setState((state, props) => ({
                                 sources: [
@@ -234,7 +259,7 @@ export class CalendarSettings extends React.Component<
                                     : undefined,
                             }}
                         >
-                            {this.state.dirty ? "Save" : "Settings Saved"}
+                            {this.state.dirty ? "Speichern" : "Gespeichert"}
                         </button>
                     )}
                 </div>

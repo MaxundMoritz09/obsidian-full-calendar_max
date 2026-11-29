@@ -9,6 +9,8 @@ export type EventResponse = [OFCEvent, EventLocation | null];
  */
 export abstract class Calendar {
     color: string;
+    /** Display name chosen by the user, if any. */
+    label?: string;
 
     constructor(color: string) {
         this.color = color;
@@ -20,6 +22,11 @@ export abstract class Calendar {
         return `${this.type}${ID_SEPARATOR}${this.identifier}`;
     }
     abstract get name(): string;
+
+    /** Name to show to the user: the chosen label, else the built-in name. */
+    get displayName(): string {
+        return this.label?.trim() || this.name;
+    }
 
     /**
      * Return events along with their associated source files, if they exist.

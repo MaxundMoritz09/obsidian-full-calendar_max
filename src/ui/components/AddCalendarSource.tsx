@@ -294,6 +294,30 @@ export const AddCalendarSource = ({
             )}
             <form onSubmit={handleSubmit}>
                 {!isCalDAV && (
+                    <div className="setting-item">
+                        <div className="setting-item-info">
+                            <div className="setting-item-name">Name</div>
+                            <div className="setting-item-description">
+                                Wird beim Erstellen von Terminen angezeigt
+                                (optional)
+                            </div>
+                        </div>
+                        <div className="setting-item-control">
+                            <input
+                                type="text"
+                                placeholder="z. B. Projekte"
+                                value={setting.label || ""}
+                                onChange={(e) =>
+                                    setSettingState({
+                                        ...setting,
+                                        label: e.target.value || undefined,
+                                    })
+                                }
+                            />
+                        </div>
+                    </div>
+                )}
+                {!isCalDAV && (
                     // CalDAV can import multiple calendars. Instead of picking
                     // a single color to be used for all calendars, default to the
                     // colors reported from the server. Users can change that later

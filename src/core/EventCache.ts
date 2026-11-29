@@ -129,6 +129,9 @@ export default class EventCache {
         this.calendarInfos
             .flatMap((s) => {
                 const cal = this.calendarInitializers[s.type](s);
+                if (cal && "label" in s && s.label?.trim()) {
+                    cal.label = s.label.trim();
+                }
                 return cal || [];
             })
             .forEach((cal) => this.calendars.set(cal.id, cal));

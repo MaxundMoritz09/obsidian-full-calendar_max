@@ -16,7 +16,12 @@ const calendarOptionsSchema = z.discriminatedUnion("type", [
     }),
 ]);
 
-const colorValidator = z.object({ color: z.string() });
+// Settings every calendar has. `label` is an optional display name chosen by
+// the user; it is not part of the calendar id, so renaming is always safe.
+const colorValidator = z.object({
+    color: z.string(),
+    label: z.string().optional(),
+});
 
 export type TestSource = {
     type: "FOR_TEST_ONLY";

@@ -131,6 +131,8 @@ interface EditEventProps {
     readonly calendars: {
         id: string;
         name: string;
+        /** Display name chosen by the user. */
+        label?: string;
         type: CalendarInfo["type"];
         /** Only for project calendars. */
         projects?: ProjectOption[];
@@ -394,7 +396,9 @@ export const EditEvent = ({
                                         )
                                     }
                                 >
-                                    {cal.type === "dailynote"
+                                    {cal.label
+                                        ? cal.label
+                                        : cal.type === "dailynote"
                                         ? "Daily Note"
                                         : cal.type === "project"
                                         ? `${cal.name} (Projektordner)`

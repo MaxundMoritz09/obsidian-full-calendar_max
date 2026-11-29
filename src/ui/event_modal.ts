@@ -17,6 +17,7 @@ function editableCalendars(plugin: FullCalendarPlugin) {
             id,
             type: cal.type,
             name: cal.name,
+            label: cal.label,
             projects:
                 cal instanceof ProjectCalendar
                     ? cal.getProjects().map((p) => ({
