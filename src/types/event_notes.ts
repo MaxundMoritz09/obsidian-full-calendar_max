@@ -35,7 +35,7 @@ export interface FieldDefinition {
     required: boolean;
     /** Built-in fields cannot be deleted and keep their property name. */
     builtin?: boolean;
-    /** "select": the options to choose from. */
+    /** "select": the options to choose from. "list": suggested entries. */
     options?: string[];
     /** "link": folder whose notes are suggested. "" = whole vault. */
     folder?: string;
@@ -72,7 +72,7 @@ export const DEFAULT_EVENT_NOTE_SETTINGS: EventNoteSettings = {
         {
             key: "terminart",
             label: "Terminart",
-            type: "select",
+            type: "list",
             visible: true,
             required: false,
             builtin: true,
@@ -126,8 +126,13 @@ export function normalizeEventNoteSettings(
           )
         : [];
     for (const builtin of defaults.fields) {
-        if (!fields.some((f) => f.key === builtin.key)) {
+        const stored = fields.find((f) => f.key === builtin.key);
+        if (!stored) {
             fields.push({ ...builtin });
+        } else if (stored.builtin && stored.type !== builtin.type) {
+            // The type of a built-in field is fixed (e.g. terminart changed
+            // from a single choice to a list). Keep label and options.
+            stored.type = builtin.type;
         }
     }
     const minutes = Number(stored?.defaultDurationMinutes);

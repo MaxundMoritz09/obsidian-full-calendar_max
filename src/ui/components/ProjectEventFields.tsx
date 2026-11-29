@@ -202,7 +202,16 @@ export const FieldInput = ({
                     onChange={onChange}
                     toValue={(t) => t.trim() || null}
                     display={(v) => v}
-                    placeholder="Eintrag hinzufügen"
+                    suggestions={
+                        field.options?.length
+                            ? field.options.map((o) => ({ name: o, link: o }))
+                            : undefined
+                    }
+                    placeholder={
+                        field.options?.length
+                            ? "Auswählen oder eigenen Wert eingeben"
+                            : "Eintrag hinzufügen"
+                    }
                 />
             );
         case "link":

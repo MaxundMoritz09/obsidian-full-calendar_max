@@ -237,10 +237,14 @@ function renderField(
         );
     }
 
-    if (field.type === "select") {
+    if (field.type === "select" || field.type === "list") {
         new Setting(wrapper)
-            .setName("Auswahlwerte")
-            .setDesc("Ein Wert pro Zeile, in dieser Reihenfolge.")
+            .setName(field.type === "select" ? "Auswahlwerte" : "Vorschläge")
+            .setDesc(
+                field.type === "select"
+                    ? "Ein Wert pro Zeile, in dieser Reihenfolge."
+                    : "Ein Wert pro Zeile. Werden im Formular vorgeschlagen, eigene Einträge sind trotzdem möglich."
+            )
             .setClass("ofc-field-detail")
             .addTextArea((area) => {
                 area.inputEl.rows = Math.max(
@@ -340,7 +344,9 @@ function renderAddField(
                         type,
                         visible: true,
                         required: false,
-                        ...(type === "select" ? { options: [] } : {}),
+                        ...(type === "select" || type === "list"
+                            ? { options: [] }
+                            : {}),
                         ...(type === "link"
                             ? { folder: "", multiple: false }
                             : {}),

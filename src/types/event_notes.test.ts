@@ -103,3 +103,27 @@ describe("file name date format", () => {
         ).toBe("DD-MM-YYYY");
     });
 });
+
+describe("terminart as a list", () => {
+    it("turns a stored single-choice terminart into a list, keeping its options", () => {
+        const stored = {
+            fields: [
+                {
+                    key: "terminart",
+                    label: "Art",
+                    type: "select",
+                    visible: true,
+                    required: false,
+                    builtin: true,
+                    options: ["A", "B"],
+                },
+            ],
+        } as any;
+        const field = normalizeEventNoteSettings(stored).fields.find(
+            (f) => f.key === "terminart"
+        )!;
+        expect(field.type).toBe("list");
+        expect(field.label).toBe("Art");
+        expect(field.options).toEqual(["A", "B"]);
+    });
+});
