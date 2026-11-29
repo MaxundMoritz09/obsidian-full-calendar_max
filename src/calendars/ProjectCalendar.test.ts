@@ -2,6 +2,7 @@ import { TAbstractFile, TFile, TFolder } from "obsidian";
 import { ObsidianInterface } from "src/ObsidianAdapter";
 import { OFCEvent } from "src/types";
 import { DEFAULT_EVENT_NOTE_SETTINGS } from "../types/event_notes";
+import EventCache from "../core/EventCache";
 import ProjectCalendar, {
     eventFromFrontmatter,
     linkTarget,
@@ -414,5 +415,56 @@ describe("ProjectCalendar", () => {
         expect(updateCache.mock.calls[0][0].file.path).toBe(newPath);
         expect(vault.get(newPath)).not.toBeNull();
         expect(befunde.containsPath(newPath)).toBeTruthy();
+    });
+});
+
+describe("ProjectCalendar in the event cache", () => {
+    it("creates, edits and moves events between calendars", async () => {
+        const { obsidian, vault } = setup();
+        const cache = new EventCache({
+            local: () => null,
+            dailynote: () => null,
+            ical: () => null,
+            caldav: () => null,
+            FOR_TEST_ONLY: () => null,
+            project: (info) =>
+                info.type === "project"
+                    ? new ProjectCalendar(
+                          obsidian,
+                          info.color,
+                          info.directory,
+                          () => settings
+                      )
+                    : null,
+        });
+        cache.reset([
+            { type: "project", directory: "Projekte", color: "#f00" },
+            { type: "project", directory: "Befunde", color: "#0f0" },
+        ]);
+        await cache.populate();
+        expect(cache.getAllEvents()[0].events).toHaveLength(1);
+
+        await cache.addEvent("project::Projekte", event());
+        const created = "Projekte/Projekt Y/Termine/2026-12-10 Abnahme Dach.md";
+        expect(vault.get(created)).not.toBeNull();
+
+        const id = cache
+            .getAllEvents()[0]
+            .events.find((e) => e.event.title === "Abnahme Dach")!.id;
+        const moved = event({
+            meta: { projekt: "[[Befund A]]", terminart: "Besichtigung" },
+        });
+        await cache.moveEventToCalendar(id, "project::Befunde", moved);
+        await cache.updateEventWithId(id, moved);
+
+        const target = "Befunde/Befund A/Termine/2026-12-10 Abnahme Dach.md";
+        expect(vault.get(created)).toBeNull();
+        expect(vault.frontmatter.get(target)).toMatchObject({
+            projekt: "[[Befund A]]",
+            terminart: "Besichtigung",
+        });
+        expect(cache.getInfoForEditableEvent(id).calendar.id).toBe(
+            "project::Befunde"
+        );
     });
 });
