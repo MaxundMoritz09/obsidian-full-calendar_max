@@ -15,6 +15,10 @@ import { createRoot, Root } from "react-dom/client";
 import { createElement, createRef } from "react";
 import { DailyNotes } from "../calendars/dailyNotes";
 import ReactModal from "./ReactModal";
+import {
+    DEFAULT_EVENT_NOTE_SETTINGS,
+    EventNoteSettings,
+} from "../types/event_notes";
 import { importCalendars } from "src/calendars/parsing/caldav/import";
 
 export interface FullCalendarSettings {
@@ -27,6 +31,7 @@ export interface FullCalendarSettings {
     };
     timeFormat24h: boolean;
     clickToCreateEventFromMonthView: boolean;
+    eventNotes: EventNoteSettings;
 }
 
 export const DEFAULT_SETTINGS: FullCalendarSettings = {
@@ -39,6 +44,7 @@ export const DEFAULT_SETTINGS: FullCalendarSettings = {
     },
     timeFormat24h: false,
     clickToCreateEventFromMonthView: true,
+    eventNotes: DEFAULT_EVENT_NOTE_SETTINGS,
 };
 
 const WEEKDAYS = [

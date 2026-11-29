@@ -44,6 +44,9 @@ const makeApp = (app: MockApp): ObsidianInterface => ({
     delete: jest.fn(),
     process: jest.fn(),
     processFrontMatter: jest.fn(),
+    ensureFolder: jest.fn(),
+    resolveLink: jest.fn(),
+    linkText: jest.fn(),
 });
 
 const dirName = "events";

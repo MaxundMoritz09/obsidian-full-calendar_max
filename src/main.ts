@@ -18,6 +18,8 @@ import EventCache from "./core/EventCache";
 import { ObsidianIO } from "./ObsidianAdapter";
 import { launchCreateModal } from "./ui/event_modal";
 import FullNoteCalendar from "./calendars/FullNoteCalendar";
+import ProjectCalendar from "./calendars/ProjectCalendar";
+import { normalizeEventNoteSettings } from "./types/event_notes";
 import DailyNoteCalendar from "./calendars/DailyNoteCalendar";
 import { DailyNotes } from "./calendars/dailyNotes";
 import ICSCalendar from "./calendars/ICSCalendar";
@@ -32,6 +34,15 @@ export default class FullCalendarPlugin extends Plugin {
                       new ObsidianIO(this.app),
                       info.color,
                       info.directory
+                  )
+                : null,
+        project: (info) =>
+            info.type === "project"
+                ? new ProjectCalendar(
+                      new ObsidianIO(this.app),
+                      info.color,
+                      info.directory,
+                      () => this.settings.eventNotes
                   )
                 : null,
         dailynote: (info) =>
@@ -215,6 +226,9 @@ export default class FullCalendarPlugin extends Plugin {
             data = await this.importSettingsFromOriginalPlugin();
         }
         this.settings = Object.assign({}, DEFAULT_SETTINGS, data);
+        this.settings.eventNotes = normalizeEventNoteSettings(
+            this.settings.eventNotes
+        );
     }
 
     /**

@@ -4,6 +4,7 @@ import {
     EventRef,
     FileManager,
     MetadataCache,
+    normalizePath,
     TAbstractFile,
     TFile,
     Vault,
@@ -95,6 +96,15 @@ export interface ObsidianInterface {
         fn: (frontmatter: Record<string, unknown>) => void
     ): Promise<void>;
 
+    /** Create a folder (and its parents) if it does not exist yet. */
+    ensureFolder(path: string): Promise<void>;
+
+    /** Resolve a link (without [[ ]]) to a note, like Obsidian does. */
+    resolveLink(linktext: string, sourcePath: string): TFile | null;
+
+    /** Shortest unambiguous link text from sourcePath to file. */
+    linkText(file: TFile, sourcePath: string): string;
+
     /**
      * Rename a file.
      * @param file file to rename.
@@ -140,6 +150,22 @@ export class ObsidianIO implements ObsidianInterface {
         fn: (frontmatter: Record<string, unknown>) => void
     ): Promise<void> {
         return this.fileManager.processFrontMatter(file, fn);
+    }
+
+    async ensureFolder(path: string): Promise<void> {
+        const normalized = normalizePath(path);
+        if (normalized === "/" || this.vault.getFolderByPath(normalized)) {
+            return;
+        }
+        await this.vault.createFolder(normalized);
+    }
+
+    resolveLink(linktext: string, sourcePath: string): TFile | null {
+        return this.metadataCache.getFirstLinkpathDest(linktext, sourcePath);
+    }
+
+    linkText(file: TFile, sourcePath: string): string {
+        return this.metadataCache.fileToLinktext(file, sourcePath, true);
     }
 
     async rewrite<T>(

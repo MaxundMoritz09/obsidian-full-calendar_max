@@ -61,6 +61,9 @@ export const TimeSchema = z.discriminatedUnion("allDay", [
 export const CommonSchema = z.object({
     title: z.string(),
     id: z.string().optional(),
+    // Calendar-specific extra properties (e.g. project, participants of an
+    // event in a project folder calendar). Not written by note calendars.
+    meta: z.record(z.unknown()).optional(),
 });
 
 export const EventSchema = z.discriminatedUnion("type", [
@@ -127,5 +130,5 @@ type Json =
     | null;
 
 export function serializeEvent(obj: OFCEvent): Json {
-    return { ...obj };
+    return { ...obj } as Json;
 }

@@ -22,7 +22,7 @@ const basenameFromEvent = (event: OFCEvent): string => {
 // operating systems it runs on (Windows, macOS, Linux, iOS, Android).
 const ILLEGAL_FILENAME_CHARS = /[\\/:*?"<>|]/g;
 
-const filenameForEvent = (event: OFCEvent) =>
+export const filenameForEvent = (event: OFCEvent) =>
     `${basenameFromEvent(event)
         .replace(ILLEGAL_FILENAME_CHARS, "-")
         .trim()}.md`;

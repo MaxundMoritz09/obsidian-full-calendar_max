@@ -7,6 +7,7 @@ import EventStore, { StoredEvent } from "./EventStore";
 import { CalendarInfo, OFCEvent, validateEvent } from "../types";
 import RemoteCalendar from "../calendars/RemoteCalendar";
 import FullNoteCalendar from "../calendars/FullNoteCalendar";
+import ProjectCalendar from "../calendars/ProjectCalendar";
 
 export type CalendarInitializerMap = Record<
     CalendarInfo["type"],
@@ -387,9 +388,15 @@ export default class EventCache {
         return this.updateEventWithId(id, newEvent);
     }
 
+    /**
+     * Move an event to another calendar.
+     * @param newEvent the event as it will be saved afterwards. Project
+     *        calendars need it to know the target project.
+     */
     async moveEventToCalendar(
         eventId: string,
-        newCalendarId: string
+        newCalendarId: string,
+        newEvent?: OFCEvent
     ): Promise<void> {
         const event = this.store.getEventById(eventId);
         const details = this.store.getEventDetails(eventId);
@@ -407,6 +414,33 @@ export default class EventCache {
         const newCalendar = this.calendars.get(newCalendarId);
         if (!newCalendar) {
             throw new Error(`Source calendar ${newCalendarId} does not exist.`);
+        }
+
+        if (
+            oldCalendar instanceof ProjectCalendar &&
+            newCalendar instanceof ProjectCalendar &&
+            location
+        ) {
+            const target = newEvent || event;
+            await oldCalendar.move(
+                location,
+                newCalendar,
+                target,
+                (newLocation) => {
+                    this.store.delete(eventId);
+                    this.store.add({
+                        calendar: newCalendar,
+                        location: newLocation,
+                        id: eventId,
+                        event: target,
+                    });
+                }
+            );
+            this.updateViews(
+                [eventId],
+                [{ id: eventId, calendarId: newCalendar.id, event: target }]
+            );
+            return;
         }
 
         // TODO: Support moving around events between all sorts of editable calendars.
