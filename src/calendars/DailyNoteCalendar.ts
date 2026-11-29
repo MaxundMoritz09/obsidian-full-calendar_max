@@ -1,4 +1,3 @@
-import moment from "moment";
 import {
     TFile,
     CachedMetadata,
@@ -7,21 +6,12 @@ import {
     Loc,
     Pos,
 } from "obsidian";
-import {
-    appHasDailyNotesPluginLoaded,
-    createDailyNote,
-    getAllDailyNotes,
-    getDailyNote,
-    getDailyNoteSettings,
-    getDateFromFile,
-} from "obsidian-daily-notes-interface";
+import { DailyNotes } from "./dailyNotes";
 import { EventPathLocation } from "../core/EventStore";
 import { ObsidianInterface } from "../ObsidianAdapter";
 import { OFCEvent, EventLocation, CalendarInfo, validateEvent } from "../types";
 import { EventResponse } from "./Calendar";
 import { EditableCalendar, EditableEventResponse } from "./EditableCalendar";
-
-const DATE_FORMAT = "YYYY-MM-DD";
 
 // PARSING
 
@@ -234,12 +224,18 @@ const addToHeading = (
 
 export default class DailyNoteCalendar extends EditableCalendar {
     app: ObsidianInterface;
+    dailyNotes: DailyNotes;
     heading: string;
 
-    constructor(app: ObsidianInterface, color: string, heading: string) {
+    constructor(
+        app: ObsidianInterface,
+        dailyNotes: DailyNotes,
+        color: string,
+        heading: string
+    ) {
         super(color);
-        appHasDailyNotesPluginLoaded();
         this.app = app;
+        this.dailyNotes = dailyNotes;
         this.heading = heading;
     }
 
@@ -253,16 +249,12 @@ export default class DailyNoteCalendar extends EditableCalendar {
         return `Daily note under "${this.heading}"`;
     }
     get directory(): string {
-        const { folder } = getDailyNoteSettings();
-        if (!folder) {
-            throw new Error("Could not load daily note settings.");
-        }
-        return folder;
+        // An empty folder means daily notes live in the vault root.
+        return this.dailyNotes.getSettings().folder;
     }
 
     async getEventsInFile(file: TFile): Promise<EditableEventResponse[]> {
-        // @ts-ignore
-        const date = getDateFromFile(file, "day")?.format(DATE_FORMAT);
+        const date = this.dailyNotes.getDateOfFile(file);
         if (!date) {
             return [];
         }
@@ -281,10 +273,7 @@ export default class DailyNoteCalendar extends EditableCalendar {
     }
 
     async getEvents(): Promise<EventResponse[]> {
-        const notes = getAllDailyNotes();
-        // obsidian-daily-notes-interface ships its own (older) copy of the
-        // Obsidian typings, so its TFile type has to be bridged explicitly.
-        const files = Object.values(notes) as unknown as TFile[];
+        const files = [...this.dailyNotes.getAll().values()];
         return (
             await Promise.all(files.map((f) => this.getEventsInFile(f)))
         ).flat();
@@ -298,11 +287,7 @@ export default class DailyNoteCalendar extends EditableCalendar {
             );
             throw new Error("Cannot create a recurring event in a daily note.");
         }
-        const m = moment(event.date);
-        let file = getDailyNote(m, getAllDailyNotes()) as unknown as TFile;
-        if (!file) {
-            file = (await createDailyNote(m)) as unknown as TFile;
-        }
+        const file = await this.dailyNotes.getOrCreate(event.date);
         const metadata = await this.app.waitForMetadata(file);
 
         const headingInfo = metadata.headings?.find(
@@ -364,9 +349,7 @@ export default class DailyNoteCalendar extends EditableCalendar {
             );
         }
         const { file, lineNumber } = this.getConcreteLocation(loc);
-        const oldDate = getDateFromFile(file as any, "day")?.format(
-            DATE_FORMAT
-        );
+        const oldDate = this.dailyNotes.getDateOfFile(file);
         if (!oldDate) {
             throw new Error(
                 `Could not get date from file at path ${file.path}`
@@ -375,27 +358,16 @@ export default class DailyNoteCalendar extends EditableCalendar {
         if (newEvent.date !== oldDate) {
             // Event needs to be moved to a new file.
             console.debug("daily note event moving to a new file.");
-            // TODO: Factor this out with the createFile path.
-            const m = moment(newEvent.date);
-            let newFile = getDailyNote(
-                m,
-                getAllDailyNotes()
-            ) as unknown as TFile;
-            if (!newFile) {
-                newFile = (await createDailyNote(m)) as unknown as TFile;
-            }
-            await this.app.read(newFile);
-
-            const metadata = this.app.getMetadata(newFile);
-            if (!metadata) {
-                throw new Error("No metadata for file " + file.path);
-            }
+            const newFile = await this.dailyNotes.getOrCreate(newEvent.date);
+            // A freshly created note has no metadata yet; wait for Obsidian
+            // to index it instead of failing.
+            const metadata = await this.app.waitForMetadata(newFile);
             const headingInfo = metadata.headings?.find(
                 (h) => h.heading == this.heading
             );
             if (!headingInfo) {
                 throw new Error(
-                    `Could not find heading ${this.heading} in daily note ${file.path}.`
+                    `Could not find heading ${this.heading} in daily note ${newFile.path}.`
                 );
             }
 

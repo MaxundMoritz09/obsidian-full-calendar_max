@@ -13,7 +13,7 @@ import { CalendarSettings } from "./components/CalendarSetting";
 import { AddCalendarSource } from "./components/AddCalendarSource";
 import * as ReactDOM from "react-dom";
 import { createElement } from "react";
-import { getDailyNoteSettings } from "obsidian-daily-notes-interface";
+import { DailyNotes } from "../calendars/dailyNotes";
 import ReactModal from "./ReactModal";
 import { importCalendars } from "src/calendars/parsing/caldav/import";
 
@@ -109,7 +109,7 @@ export function addCalendarButton(
                                       .filter((s): s is string => !!s)
                     )();
                     let headings: string[] = [];
-                    let { template } = getDailyNoteSettings();
+                    let { template } = new DailyNotes(app).getSettings();
 
                     if (template) {
                         if (!template.endsWith(".md")) {

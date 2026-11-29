@@ -65,3 +65,29 @@ export class Notice {
         Notice.notices.push(message);
     }
 }
+
+export { default as moment } from "moment";
+
+export function normalizePath(path: string): string {
+    const normalized = path
+        .replace(/\\/g, "/")
+        .replace(/\/+/g, "/")
+        .replace(/^\/|\/$/g, "");
+    return normalized === "" ? "/" : normalized;
+}
+
+export class Vault {
+    static recurseChildren(
+        root: TFolder,
+        cb: (file: TAbstractFile) => any
+    ): void {
+        cb(root);
+        for (const child of root.children) {
+            if (child instanceof TFolder) {
+                Vault.recurseChildren(child, cb);
+            } else {
+                cb(child);
+            }
+        }
+    }
+}

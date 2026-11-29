@@ -17,6 +17,7 @@ import { ObsidianIO } from "./ObsidianAdapter";
 import { launchCreateModal } from "./ui/event_modal";
 import FullNoteCalendar from "./calendars/FullNoteCalendar";
 import DailyNoteCalendar from "./calendars/DailyNoteCalendar";
+import { DailyNotes } from "./calendars/dailyNotes";
 import ICSCalendar from "./calendars/ICSCalendar";
 import CalDAVCalendar from "./calendars/CalDAVCalendar";
 
@@ -35,6 +36,7 @@ export default class FullCalendarPlugin extends Plugin {
             info.type === "dailynote"
                 ? new DailyNoteCalendar(
                       new ObsidianIO(this.app),
+                      new DailyNotes(this.app),
                       info.color,
                       info.heading
                   )
