@@ -1,0 +1,79 @@
+import {
+    DEFAULT_EVENT_NOTE_SETTINGS,
+    keyFromLabel,
+    normalizeEventNoteSettings,
+    validateNewKey,
+} from "./event_notes";
+
+describe("event note settings", () => {
+    it("uses the defaults when nothing is stored", () => {
+        expect(normalizeEventNoteSettings(undefined)).toEqual(
+            DEFAULT_EVENT_NOTE_SETTINGS
+        );
+    });
+
+    it("keeps stored values and order, adds missing built-in fields", () => {
+        const result = normalizeEventNoteSettings({
+            folderName: "Meetings",
+            defaultDurationMinutes: 30,
+            fields: [
+                {
+                    key: "ort",
+                    label: "Ort",
+                    type: "text",
+                    visible: true,
+                    required: true,
+                },
+                {
+                    key: "terminart",
+                    label: "Art",
+                    type: "select",
+                    visible: true,
+                    required: false,
+                    builtin: true,
+                    options: ["A"],
+                },
+            ],
+        });
+        expect(result.folderName).toBe("Meetings");
+        expect(result.defaultDurationMinutes).toBe(30);
+        expect(result.fields.map((f) => f.key)).toEqual([
+            "ort",
+            "terminart",
+            "strasse",
+            "plz",
+            "teilnehmer",
+        ]);
+        expect(result.fields[1].options).toEqual(["A"]);
+    });
+
+    it("drops broken and reserved fields and bad values", () => {
+        const result = normalizeEventNoteSettings({
+            folderName: "  ",
+            defaultDurationMinutes: -5,
+            fields: [
+                { key: "start" } as any,
+                { key: "", type: "text" } as any,
+                { key: "x", type: "unknown" } as any,
+                null as any,
+            ],
+        });
+        expect(result.folderName).toBe("Termine");
+        expect(result.defaultDurationMinutes).toBe(60);
+        expect(result.fields).toHaveLength(4);
+    });
+
+    it("derives property names from labels", () => {
+        expect(keyFromLabel("Ort der Begehung")).toBe("ort_der_begehung");
+        expect(keyFromLabel("Größe (m²)")).toBe("groesse_m");
+    });
+
+    it("validates new property names", () => {
+        const fields = DEFAULT_EVENT_NOTE_SETTINGS.fields;
+        expect(validateNewKey("ort", fields)).toBeNull();
+        expect(validateNewKey("", fields)).toMatch(/angeben/);
+        expect(validateNewKey("mit leerzeichen", fields)).toMatch(/nur/);
+        expect(validateNewKey("start", fields)).toMatch(/reserviert/);
+        expect(validateNewKey("plz", fields)).toMatch(/gibt es schon/);
+    });
+});

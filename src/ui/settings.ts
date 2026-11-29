@@ -15,6 +15,7 @@ import { createRoot, Root } from "react-dom/client";
 import { createElement, createRef } from "react";
 import { DailyNotes } from "../calendars/dailyNotes";
 import ReactModal from "./ReactModal";
+import { renderEventNoteSettings } from "./eventNoteSettings";
 import {
     DEFAULT_EVENT_NOTE_SETTINGS,
     EventNoteSettings,
@@ -288,6 +289,10 @@ export class FullCalendarSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 },
             })
+        );
+
+        renderEventNoteSettings(containerEl.createDiv(), this.plugin, () =>
+            this.display()
         );
     }
 

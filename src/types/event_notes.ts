@@ -140,3 +140,37 @@ export function normalizeEventNoteSettings(
         fields,
     };
 }
+
+const KEY_PATTERN = /^[\p{L}\p{N}_-]+$/u;
+
+/** Suggest a property name from a label: "Ort der Begehung" -> "ort_der_begehung". */
+export function keyFromLabel(label: string): string {
+    return label
+        .trim()
+        .toLowerCase()
+        .replace(/ä/g, "ae")
+        .replace(/ö/g, "oe")
+        .replace(/ü/g, "ue")
+        .replace(/ß/g, "ss")
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+}
+
+export function validateNewKey(
+    key: string,
+    fields: FieldDefinition[]
+): string | null {
+    if (!key) {
+        return "Bitte einen Eigenschaftsnamen angeben.";
+    }
+    if (!KEY_PATTERN.test(key)) {
+        return "Der Eigenschaftsname darf nur Buchstaben, Ziffern, _ und - enthalten.";
+    }
+    if (RESERVED_KEYS.includes(key)) {
+        return `„${key}“ ist für den Kalender reserviert.`;
+    }
+    if (fields.some((f) => f.key === key)) {
+        return `Ein Feld mit dem Namen „${key}“ gibt es schon.`;
+    }
+    return null;
+}

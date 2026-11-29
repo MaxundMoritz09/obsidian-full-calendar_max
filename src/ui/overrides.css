@@ -133,3 +133,13 @@
 .ofc-form-error {
 	color: var(--text-error);
 }
+
+/* Settings: fields of event notes */
+.ofc-field-setting {
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.ofc-field-setting .ofc-field-detail {
+	padding-left: var(--size-4-6);
+	border-top: none;
+}
