@@ -394,9 +394,6 @@ describe.each([true, false])(
                 },
             ]);
 
-            // TODO: There appears to be a race condition or some other kind of nondeterminism here.
-            // When lineNumbers=true, id13/file12 sometime has a lineNumber of undefined rather than 0.
-            // Try to run this test a bunch and figure out what the issue is.
             expect(store.getEventsInCalendar(calendar2)).toEqual([
                 {
                     event: event2,
