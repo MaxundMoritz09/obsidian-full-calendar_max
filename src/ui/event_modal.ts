@@ -1,4 +1,4 @@
-import { Notice } from "obsidian";
+import { normalizePath, Notice, TFile, TFolder, Vault } from "obsidian";
 import * as React from "react";
 import { EditableCalendar } from "src/calendars/EditableCalendar";
 import FullCalendarPlugin from "src/main";
@@ -6,25 +6,77 @@ import { OFCEvent } from "src/types";
 import { openFileForEvent } from "./actions";
 import { EditEvent } from "./components/EditEvent";
 import ReactModal from "./ReactModal";
+import ProjectCalendar from "src/calendars/ProjectCalendar";
+import { LinkOption } from "./components/ProjectEventFields";
+import { CORE_KEYS } from "src/types/event_notes";
+
+function editableCalendars(plugin: FullCalendarPlugin) {
+    return [...plugin.cache.calendars.entries()]
+        .filter(([_, cal]) => cal instanceof EditableCalendar)
+        .map(([id, cal]) => ({
+            id,
+            type: cal.type,
+            name: cal.name,
+            projects:
+                cal instanceof ProjectCalendar
+                    ? cal.getProjects().map((p) => ({
+                          name: p.name,
+                          path: p.folderPath,
+                          link: cal.projectLink(p, ""),
+                      }))
+                    : undefined,
+        }));
+}
+
+/** Suggestions for the link fields of event notes, by field key. */
+function linkOptions(plugin: FullCalendarPlugin): Record<string, LinkOption[]> {
+    const { vault, metadataCache } = plugin.app;
+    const result: Record<string, LinkOption[]> = {};
+    for (const field of plugin.settings.eventNotes.fields) {
+        if (field.type !== "link" || !field.visible) {
+            continue;
+        }
+        const folder = field.folder
+            ? vault.getAbstractFileByPath(normalizePath(field.folder))
+            : vault.getRoot();
+        const files: TFile[] = [];
+        if (folder instanceof TFolder) {
+            Vault.recurseChildren(folder, (f) => {
+                if (f instanceof TFile && f.extension === "md") {
+                    files.push(f);
+                }
+            });
+        }
+        result[field.key] = files
+            .map((f) => ({
+                name: f.basename,
+                link: `[[${metadataCache.fileToLinktext(f, "", true)}]]`,
+            }))
+            .sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return result;
+}
+
+function projectFormProps(plugin: FullCalendarPlugin) {
+    const { fields, defaultDurationMinutes } = plugin.settings.eventNotes;
+    return {
+        eventFields: fields,
+        linkOptions: linkOptions(plugin),
+        defaultDurationMinutes,
+    };
+}
 
 export function launchCreateModal(
     plugin: FullCalendarPlugin,
     partialEvent: Partial<OFCEvent>
 ) {
-    const calendars = [...plugin.cache.calendars.entries()]
-        .filter(([_, cal]) => cal instanceof EditableCalendar)
-        .map(([id, cal]) => {
-            return {
-                id,
-                type: cal.type,
-                name: cal.name,
-            };
-        });
+    const calendars = editableCalendars(plugin);
     new ReactModal(plugin.app, async (closeModal) =>
         React.createElement(EditEvent, {
             initialEvent: partialEvent,
             calendars,
             defaultCalendarIndex: 0,
+            ...projectFormProps(plugin),
             submit: async (data, calendarIndex) => {
                 const calendarId = calendars[calendarIndex].id;
                 try {
@@ -46,31 +98,33 @@ export function launchEditModal(plugin: FullCalendarPlugin, eventId: string) {
     if (!eventToEdit) {
         throw new Error("Cannot edit event that doesn't exist.");
     }
-    const calId = plugin.cache.getInfoForEditableEvent(eventId).calendar.id;
-
-    const calendars = [...plugin.cache.calendars.entries()]
-        .filter(([_, cal]) => cal instanceof EditableCalendar)
-        .map(([id, cal]) => {
-            return {
-                id,
-                type: cal.type,
-                name: cal.name,
-            };
-        });
-
+    const { calendar, location } =
+        plugin.cache.getInfoForEditableEvent(eventId);
+    const calId = calendar.id;
+    const calendars = editableCalendars(plugin);
     const calIdx = calendars.findIndex(({ id }) => id === calId);
+    const initialProjectPath =
+        calendar instanceof ProjectCalendar
+            ? calendar.findProject(
+                  eventToEdit.meta?.[CORE_KEYS.project],
+                  location.path
+              )?.folderPath
+            : undefined;
 
     new ReactModal(plugin.app, async (closeModal) =>
         React.createElement(EditEvent, {
             initialEvent: eventToEdit,
             calendars,
             defaultCalendarIndex: calIdx,
+            initialProjectPath,
+            ...projectFormProps(plugin),
             submit: async (data, calendarIndex) => {
                 try {
                     if (calendarIndex !== calIdx) {
                         await plugin.cache.moveEventToCalendar(
                             eventId,
-                            calendars[calendarIndex].id
+                            calendars[calendarIndex].id,
+                            data
                         );
                     }
                     await plugin.cache.updateEventWithId(eventId, data);

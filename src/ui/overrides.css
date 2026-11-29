@@ -80,3 +80,56 @@
 	border-color: black !important;
 	border-width: 1px !important;
 }
+
+/* Event form for project calendars */
+.ofc-project-fields {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	margin: var(--size-4-3) 0;
+}
+
+.ofc-form-row {
+	display: grid;
+	grid-template-columns: minmax(8rem, 1fr) 2fr;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.ofc-form-row > input[type="checkbox"] {
+	justify-self: start;
+}
+
+.ofc-chips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-1);
+}
+
+.ofc-chips > input {
+	flex: 1 1 8rem;
+	min-width: 8rem;
+}
+
+.ofc-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-2-1);
+	padding: var(--size-2-1) var(--size-4-2);
+	border-radius: var(--radius-s);
+	background-color: var(--background-modifier-hover);
+	font-size: var(--font-ui-small);
+}
+
+.ofc-chip > button {
+	padding: 0 var(--size-2-1);
+	height: auto;
+	background: none;
+	box-shadow: none;
+	color: var(--text-muted);
+}
+
+.ofc-form-error {
+	color: var(--text-error);
+}

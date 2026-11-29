@@ -179,9 +179,14 @@ export class CalendarView extends ItemView {
             },
             modifyEvent: async (newEvent, oldEvent) => {
                 try {
+                    // Dragging only changes dates and times; keep the
+                    // extra properties (project, participants, ...).
+                    const previous = this.plugin.cache.getEventById(
+                        oldEvent.id
+                    );
                     const didModify = await this.plugin.cache.updateEventWithId(
                         oldEvent.id,
-                        fromEventApi(newEvent)
+                        { ...fromEventApi(newEvent), meta: previous?.meta }
                     );
                     return !!didModify;
                 } catch (e: any) {
@@ -221,8 +226,14 @@ export class CalendarView extends ItemView {
                     return;
                 }
 
+                const isProjectEvent =
+                    this.plugin.cache.isEventEditable(e.id) &&
+                    this.plugin.cache.getInfoForEditableEvent(e.id).calendar
+                        .type === "project";
                 if (this.plugin.cache.isEventEditable(e.id)) {
-                    if (!isTask(event)) {
+                    if (isProjectEvent) {
+                        // Event notes in project folders have no task state.
+                    } else if (!isTask(event)) {
                         menu.addItem((item) =>
                             item
                                 .setTitle("Turn into task")
@@ -245,7 +256,9 @@ export class CalendarView extends ItemView {
                                 })
                         );
                     }
-                    menu.addSeparator();
+                    if (!isProjectEvent) {
+                        menu.addSeparator();
+                    }
                     menu.addItem((item) =>
                         item.setTitle("Go to note").onClick(() => {
                             if (!this.plugin.cache) {

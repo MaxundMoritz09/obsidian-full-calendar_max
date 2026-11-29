@@ -11,12 +11,16 @@ interface DirectorySelectProps<T extends Partial<CalendarInfo>> {
     source: T;
     changeListener: ChangeListener;
     directories: string[];
+    title?: string;
+    description?: string;
 }
 
 function DirectorySelect<T extends Partial<CalendarInfo>>({
     source,
     changeListener,
     directories,
+    title = "Directory",
+    description = "Directory to store events",
 }: DirectorySelectProps<T>) {
     const dirOptions = [...directories];
     dirOptions.sort();
@@ -25,10 +29,8 @@ function DirectorySelect<T extends Partial<CalendarInfo>>({
     return (
         <div className="setting-item">
             <div className="setting-item-info">
-                <div className="setting-item-name">Directory</div>
-                <div className="setting-item-description">
-                    Directory to store events
-                </div>
+                <div className="setting-item-name">{title}</div>
+                <div className="setting-item-description">{description}</div>
             </div>
             <div className="setting-item-control">
                 <select
@@ -265,11 +267,21 @@ export const AddCalendarSource = ({
                         changeListener={makeChangeListener}
                     />
                 )}
-                {source.type === "local" && (
+                {(source.type === "local" || source.type === "project") && (
                     <DirectorySelect
                         source={setting}
                         changeListener={makeChangeListener}
                         directories={directories}
+                        title={
+                            source.type === "project"
+                                ? "Überordner"
+                                : "Directory"
+                        }
+                        description={
+                            source.type === "project"
+                                ? "Ordner, dessen Unterordner die Projekte sind (z. B. Projekte)"
+                                : "Directory to store events"
+                        }
                     />
                 )}
                 {source.type === "dailynote" && (

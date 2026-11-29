@@ -91,6 +91,7 @@ export function addCalendarButton(
             (d) =>
                 (dropdown = d.addOptions({
                     local: "Full note",
+                    project: "Projektordner",
                     dailynote: "Daily Note",
                     icloud: "iCloud",
                     caldav: "CalDAV",
@@ -110,7 +111,9 @@ export function addCalendarButton(
                                   plugin.settings.calendarSources
                                       .map(
                                           (s) =>
-                                              s.type === "local" && s.directory
+                                              (s.type === "local" ||
+                                                  s.type === "project") &&
+                                              s.directory
                                       )
                                       .filter((s): s is string => !!s)
                     )();
@@ -264,7 +267,11 @@ export class FullCalendarSettingTab extends PluginSettingTab {
             },
             () =>
                 (sourceList.current?.state.sources ?? [])
-                    .map((s) => s.type === "local" && s.directory)
+                    .map(
+                        (s) =>
+                            (s.type === "local" || s.type === "project") &&
+                            s.directory
+                    )
                     .filter((s): s is string => !!s)
         );
 

@@ -133,7 +133,7 @@ export const CalendarSettingRow = ({
             >
                 ✕
             </button>
-            {setting.type === "local" ? (
+            {setting.type === "local" || setting.type === "project" ? (
                 <DirectorySetting source={setting} />
             ) : setting.type === "dailynote" ? (
                 <HeadingSetting source={setting} />
